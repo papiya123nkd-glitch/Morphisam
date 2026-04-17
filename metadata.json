@@ -1,0 +1,11 @@
+{
+  "name": "Smart Dukaan",
+  "description": "Smart shop management with real-time inventory, billing, expenses, and customer management.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone",
+    "bluetooth",
+    "usb",
+    "contacts"
+  ]
+}

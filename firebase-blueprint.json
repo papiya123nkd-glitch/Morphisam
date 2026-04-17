@@ -1,0 +1,151 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "User profile and shop settings",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "shopName": { "type": "string" },
+        "mobile": { "type": "string" },
+        "address": { "type": "string" },
+        "upiId": { "type": "string" },
+        "gstNumber": { "type": "string" },
+        "signature": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "dailySalesGoal": { "type": "number" },
+        "language": { "type": "string" },
+        "role": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "shopName", "mobile"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Inventory product",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "price": { "type": "number" },
+        "costPrice": { "type": "number" },
+        "stock": { "type": "number" },
+        "category": { "type": "string" },
+        "unit": { "type": "string" },
+        "stockUnit": { "type": "string" },
+        "qrCode": { "type": "string" },
+        "barcode": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "name", "price", "stock"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Sale or expense transaction",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "type": { "type": "string", "enum": ["sale", "expense", "credit_collection"] },
+        "amount": { "type": "number" },
+        "date": { "type": "string", "format": "date-time" },
+        "note": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerMobile": { "type": "string" },
+        "customerId": { "type": "string" },
+        "category": { "type": "string" },
+        "items": { "type": "array", "items": { "type": "object" } },
+        "discount": { "type": "number" },
+        "gstPercentage": { "type": "number" },
+        "gstAmount": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["cash", "online", "credit"] },
+        "status": { "type": "string", "enum": ["pending", "collected", "completed"] },
+        "collectedDate": { "type": "string", "format": "date-time" },
+        "collectedMethod": { "type": "string", "enum": ["cash", "online"] },
+        "isReturned": { "type": "boolean" },
+        "warrantyMonths": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "type", "amount", "date"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Customer information and credit tracking",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "mobile": { "type": "string" },
+        "totalSpent": { "type": "number" },
+        "creditAmount": { "type": "number" },
+        "creditLimit": { "type": "number" },
+        "lastVisit": { "type": "string", "format": "date-time" },
+        "joinDate": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "name", "mobile"]
+    },
+    "Banner": {
+      "title": "Banner",
+      "description": "Marketing banner",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "color": { "type": "string" },
+        "image": { "type": "string" },
+        "actionButtonName": { "type": "string" },
+        "redirectUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "image"]
+    },
+    "AdminSettings": {
+      "title": "Admin Settings",
+      "description": "Global admin settings",
+      "type": "object",
+      "properties": {
+        "totalUsers": { "type": "number" },
+        "lastUpdated": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+  "firestore": {
+    "users/{uid}": {
+      "schema": "UserProfile",
+      "description": "User profile data"
+    },
+    "users/{uid}/products/{productId}": {
+      "schema": "Product",
+      "description": "User products"
+    },
+    "users/{uid}/transactions/{transactionId}": {
+      "schema": "Transaction",
+      "description": "User transactions"
+    },
+    "users/{uid}/customers/{customerId}": {
+      "schema": "Customer",
+      "description": "User customers"
+    },
+    "users/{uid}/raw_materials/{materialId}": {
+      "schema": "Product",
+      "description": "User raw materials"
+    },
+    "banners/{bannerId}": {
+      "schema": "Banner",
+      "description": "Global banners"
+    },
+    "admin/settings": {
+      "schema": "AdminSettings",
+      "description": "Global admin settings"
+    },
+    "admin_users/{uid}": {
+      "schema": "UserProfile",
+      "description": "Admin view of users"
+    }
+  }
+}

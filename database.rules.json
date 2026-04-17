@@ -1,0 +1,27 @@
+{
+  "rules": {
+    "banners": {
+      ".read": true,
+      ".write": "root.child('users').child(auth.uid).child('profile').child('role').val() === 'admin'"
+    },
+    "users": {
+      "$uid": {
+        ".read": "$uid === auth.uid",
+        ".write": "$uid === auth.uid"
+      }
+    },
+    "admin": {
+      "settings": {
+        ".read": "auth != null",
+        ".write": "root.child('users').child(auth.uid).child('profile').child('role').val() === 'admin' || (auth != null && (!data.exists() || data.child('totalUsers').val() === 0))"
+      }
+    },
+    "admin_users": {
+      ".read": "root.child('users').child(auth.uid).child('profile').child('role').val() === 'admin'",
+      ".write": "root.child('users').child(auth.uid).child('profile').child('role').val() === 'admin' || (auth != null && !data.child(auth.uid).exists())"
+    },
+    ".info/connected": {
+      ".read": true
+    }
+  }
+}

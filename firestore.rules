@@ -1,0 +1,182 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {uid}
+    // Fields:
+    //   - uid: string (required) - User ID
+    //   - name: string (required) - Owner Name
+    //   - shopName: string (required) - Shop Name
+    //   - mobile: string (required) - Contact Number
+    //   - dailySalesGoal: number (optional)
+    //   - language: string (optional)
+    //   - role: string (optional)
+    //
+    // Sub-Collection: products
+    // Document ID: {productId}
+    // Fields:
+    //   - id: string (required)
+    //   - userId: string (required)
+    //   - name: string (required)
+    //   - price: number (required)
+    //   - costPrice: number (optional)
+    //   - stock: number (required)
+    //
+    // Sub-Collection: transactions
+    // Document ID: {transactionId}
+    // Fields:
+    //   - id: string (required)
+    //   - userId: string (required)
+    //   - type: string (required) - sale|expense|credit_collection
+    //   - amount: number (required)
+    //   - date: string (required) - ISO date
+    //
+    // Sub-Collection: customers
+    // Document ID: {customerId}
+    // Fields:
+    //   - id: string (required)
+    //   - userId: string (required)
+    //   - name: string (required)
+    //   - mobile: string (required)
+    //   - creditLimit: number (optional)
+    //
+    // Collection: banners
+    // Document ID: {bannerId}
+    // Fields:
+    //   - id: string (required)
+    //   - title: string (required)
+    //   - image: string (required)
+    //
+    // Collection: admin
+    // Document ID: settings
+    // Fields:
+    //   - totalUsers: number
+    //   - lastUpdated: timestamp
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "calcu633@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidNumber(val, minVal) {
+      return val is number && val >= minVal;
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUserProfile(data) {
+      return data.uid == request.auth.uid &&
+             isValidString(data.name, 1, 100) &&
+             isValidString(data.shopName, 1, 100) &&
+             isValidString(data.mobile, 10, 15);
+    }
+
+    function isValidProduct(data) {
+      return data.userId == request.auth.uid &&
+             isValidString(data.name, 1, 100) &&
+             isValidNumber(data.price, 0) &&
+             isValidNumber(data.stock, -999999); // Allow negative stock for some businesses?
+    }
+
+    function isValidTransaction(data) {
+      return data.userId == request.auth.uid &&
+             data.type in ['sale', 'expense', 'credit_collection'] &&
+             isValidNumber(data.amount, 0) &&
+             isValidString(data.date, 1, 50);
+    }
+
+    function isValidCustomer(data) {
+      return data.userId == request.auth.uid &&
+             isValidString(data.name, 1, 100) &&
+             isValidString(data.mobile, 10, 15) &&
+             (!('creditLimit' in data) || data.creditLimit == null || data.creditLimit is number);
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    // User data
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && isValidUserProfile(request.resource.data) && (!('role' in request.resource.data) || request.resource.data.role != 'admin');
+      allow update: if isOwner(userId) && isValidUserProfile(request.resource.data) && (!('role' in request.resource.data) || request.resource.data.role == resource.data.role || isAdmin());
+      
+      match /products/{productId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create, update: if isOwner(userId) && isValidProduct(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+
+      match /transactions/{transactionId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create, update: if isOwner(userId) && isValidTransaction(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+
+      match /customers/{customerId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create, update: if isOwner(userId) && isValidCustomer(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+
+      match /raw_materials/{materialId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create, update: if isOwner(userId) && isValidProduct(request.resource.data); // Reuse product validator
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    // Banners
+    match /banners/{bannerId} {
+      allow read: if true; // Publicly readable
+      allow write: if isAdmin();
+    }
+
+    // Admin
+    match /admin/{docId} {
+      allow read: if isAdmin();
+      allow update: if isAuthenticated(); // Allow users to update stats via transactions
+      allow write: if isAdmin();
+    }
+
+    match /admin_users/{userId} {
+      allow read: if isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // Test connection doc
+    match /test/connection {
+      allow read: if true;
+    }
+  }
+}
